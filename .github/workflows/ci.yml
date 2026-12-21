@@ -1,0 +1,46 @@
+# Checks the formula's style, audits it, then installs it from the release
+# and runs its test block. The test block calls no model.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+
+jobs:
+  formula:
+    # The only hosted image with macOS 27, which the formula requires.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use this checkout as the tap
+        run: |
+          taps="$(brew --repository)/Library/Taps/mcat"
+          mkdir -p "$taps"
+          ln -s "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
+
+      - name: Style
+        run: brew style mcat/tap
+
+      - name: Audit
+        run: brew audit --strict --tap mcat/tap
+
+      - name: Install and test
+        run: |
+          brew install mcat/tap/windfall
+          brew test mcat/tap/windfall

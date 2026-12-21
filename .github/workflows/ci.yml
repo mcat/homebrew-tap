@@ -33,6 +33,9 @@ jobs:
           taps="$(brew --repository)/Library/Taps/mcat"
           mkdir -p "$taps"
           ln -s "$GITHUB_WORKSPACE" "$taps/homebrew-tap"
+          # Homebrew loads a formula from a tap outside its own only once
+          # the tap is trusted. On the runner the tap is this checkout.
+          brew trust mcat/tap
 
       - name: Style
         run: brew style mcat/tap
